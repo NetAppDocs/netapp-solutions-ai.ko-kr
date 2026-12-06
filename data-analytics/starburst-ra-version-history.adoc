@@ -1,0 +1,16 @@
+---
+sidebar: sidebar 
+permalink: data-analytics/starburst-ra-version-history.html 
+keywords: version history, starburst, storagegrid 
+summary: NetApp StorageGRID의 Starburst에 대한 모범 사례 가이드라인 버전 기록. 
+---
+= 버전 기록
+:hardbreaks:
+:allow-uri-read: 
+:nofooter: 
+:icons: font
+:linkattrs: 
+:imagesdir: ../media/
+
+
+문서가 게시되면 버전 기록이 추가됩니다.

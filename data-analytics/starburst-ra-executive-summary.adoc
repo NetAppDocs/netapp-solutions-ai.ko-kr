@@ -1,0 +1,24 @@
+---
+sidebar: sidebar 
+permalink: data-analytics/starburst-ra-executive-summary.html 
+keywords: executive summary, starburst, storagegrid, iceberg, lakehouse 
+summary: 이 참조 아키텍처는 NetApp StorageGRID를 S3 오브젝트 저장소로 사용하여 Kubernetes에서 Starburst Enterprise를 실행하는 방법을 보여주며, 5가지 사용 사례를 통해 엔드 투 엔드로 검증되었습니다. 
+---
+= 요약
+:hardbreaks:
+:allow-uri-read: 
+:nofooter: 
+:icons: font
+:linkattrs: 
+:imagesdir: ../media/
+
+
+[role="lead"]
+데이터 레이크하우스 소유자는 보호되고, 항상 사용 가능하며, 재설계 없이 확장 가능하고, 여러 엔진에서 사용할 수 있는 하나의 거버넌스 기반 데이터 사본이 필요합니다. 이 참조 아키텍처는 이러한 요구 사항을 충족하기 위해 NetApp StorageGRID를 S3 오브젝트 스토어로 사용하여 Kubernetes에서 Starburst Enterprise Platform을 실행하는 방법을 보여주며, 엔드 투 엔드로 검증되었습니다. StorageGRID의 세 가지 기능이 대부분의 가치를 제공합니다. 각 오브젝트의 저장 위치와 기록 시 보호 방법을 결정하는 정보 라이프사이클 관리(ILM), 보존 기간이 만료될 때까지 테이블 파일의 삭제 또는 덮어쓰기를 방지하는 오브젝트 잠금, 그리고 여러 사이트를 하나의 버킷과 하나의 엔드포인트로 제공하는 글로벌 네임스페이스입니다. 이 설계는 StorageGRID에만 있는 기능을 제외하고 NetApp ONTAP S3에서도 작동합니다. 권장 아키텍처, 설계 결정, 결과 기반 설계 지침, 크기 조정 및 확장 지침 섹션에서는 랩 결과를 실제 배포 가능한 설계로 변환합니다. 여기에는 프로덕션 환경에 권장되는 사항, 각 설정에 대한 결정 배경, 크기 조정 및 확장 방법이 포함됩니다. 부록 A에는 5가지 사용 사례에 대한 근거가 제시되어 있습니다.
+
+. *StorageGRID 글로벌 네임스페이스 및 ILM 정책을 활용한 데이터 메시*: 거버넌스 기반 Iceberg 테이블은 한 번만 게시하면 다른 팀에서 해당 테이블을 바로 읽을 수 있습니다. 역할 기반 액세스 제어를 통해 누가 테이블을 볼 수 있는지 결정하고, ILM 규칙에 따라 저장 위치를 지정하며, 중복 데이터가 필요하지 않습니다.
+. *위험 분석에서의 데이터 페더레이션*: 하나의 SQL 쿼리로 StorageGRID의 Iceberg 위험 데이터를 실시간 PostgreSQL 테이블에 조인합니다. ETL(Extract Transform Load) 작업이나 복사가 필요하지 않으며, 오브젝트 잠금을 통해 위험 데이터를 안전하게 보호합니다.
+. *하나의 Iceberg 데이터 복사본에 대한 다중 엔진 액세스*: Starburst, Spark 및 Flink는 모두 하나의 StorageGRID 버킷에 있는 동일한 Iceberg 테이블을 읽고 씁니다. 각 엔진은 고유한 권한과 단기 자격 증명을 가지며, 감사 로그에는 데이터에 접근한 엔진의 이름이 기록됩니다.
+. *Starburst LakeOps를 사용한 자동 테이블 유지 관리*: LakeOps는 해당 버킷에서만 작동하는 키를 사용하여 자체 StorageGRID 버킷에 있는 작은 Iceberg 파일을 병합합니다. 랩에서 10개의 작은 파일이 있는 테이블이 1개의 파일이 되었습니다. 36개의 삽입과 4개의 삭제가 있는 두 번째 테이블 또한 동일한 행을 가진 1개의 데이터 파일이 되었습니다. LakeOps는 Iceberg 테이블 유지 관리의 번거로운 작업을 없애줍니다.
+. *StorageGRID를 사용한 GPU 가속 SQL 분석*: Starburst는 StorageGRID의 동일한 Iceberg 복제본에 대해 NVIDIA GPU에서 동일한 SQL을 실행하여 일치하는 결과를 얻습니다. TPC-H에서 하나의 A100은 스케일 팩터 200에서 하나의 32코어 CPU 워커보다 1.57배, 스케일 팩터 300에서 1.33배 더 빠르게 22개의 쿼리를 완료했으며, 단일 쿼리에서는 최대 6.58배 더 빨랐습니다. GPU는 복잡한 조인, LIKE 및 집계에서 잘 작동하는 반면, CPU는 여전히 서브쿼리에서 잘 작동하는 것으로 관찰되었습니다.
+

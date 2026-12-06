@@ -163,6 +163,35 @@ entries:
     url: "/data-analytics/dremio-lakehouse-use-cases.html"
   - title: 결론
     url: "/data-analytics/dremio-lakehouse-conclusion.html"
+- title: NetApp StorageGRID 기반 Starburst 모범 사례
+  pdf-filename: NetApp StorageGRID 기반 Starburst 모범 사례 가이드라인
+  entries:
+  - title: 요약
+    url: "/data-analytics/starburst-ra-executive-summary.html"
+  - title: 솔루션 개요
+    url: "/data-analytics/starburst-ra-solution-overview.html"
+  - title: 권장 아키텍처
+    url: "/data-analytics/starburst-ra-recommended-architecture.html"
+  - title: 설계 결정
+    url: "/data-analytics/starburst-ra-design-decisions.html"
+  - title: 결과 중심의 설계 지침
+    url: "/data-analytics/starburst-ra-design-guidance.html"
+  - title: 크기 조정 및 확장 지침
+    url: "/data-analytics/starburst-ra-sizing-scaling.html"
+  - title: 결론
+    url: "/data-analytics/starburst-ra-conclusion.html"
+  - title: 부록 A. 사용 사례 및 테스트 결과
+    url: "/data-analytics/starburst-ra-appendix-a-use-cases.html"
+  - title: 부록 B. 기술 요구사항
+    url: "/data-analytics/starburst-ra-appendix-b-technology.html"
+  - title: 부록 C. 배포 절차
+    url: "/data-analytics/starburst-ra-appendix-c-deployment.html"
+  - title: 부록 D. 솔루션 검증
+    url: "/data-analytics/starburst-ra-appendix-d-verification.html"
+  - title: 추가 정보를 찾을 수 있는 곳
+    url: "/data-analytics/starburst-ra-additional-information.html"
+  - title: 버전 기록
+    url: "/data-analytics/starburst-ra-version-history.html"
 - title: 다양한 분석 전략에 따른 다양한 솔루션
   pdf-filename: 다양한 분석 전략에 대한 다양한 솔루션 솔루션 개요
   url: "/data-analytics/sb-4154.html"

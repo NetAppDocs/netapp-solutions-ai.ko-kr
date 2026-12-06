@@ -70,6 +70,8 @@ indexpage:
       url: "/data-analytics/stgr-splunkss-introduction.html"
     - title: NetApp 스토리지를 갖춘 Dremio 레이크하우스
       url: "/data-analytics/dremio-lakehouse-introduction.html"
+    - title: '모범 사례 가이드라인: NetApp StorageGRID의 Starburst'
+      url: "/data-analytics/starburst-ra-executive-summary.html"
   - title: 솔루션 요청 및 피드백
     links:
     - title: 요청 자동화

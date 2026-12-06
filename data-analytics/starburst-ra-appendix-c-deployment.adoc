@@ -1,0 +1,64 @@
+---
+sidebar: sidebar 
+permalink: data-analytics/starburst-ra-appendix-c-deployment.html 
+keywords: deployment, procedure, starburst, kubernetes, helm, storagegrid, ilm, sts 
+summary: 메인 랩은 NetApp StorageGRID를 먼저 설치하고, 그 다음 Kubernetes 기반의 Starburst Enterprise를 구축했습니다. 
+---
+= 부록 C. 배포 절차
+:hardbreaks:
+:allow-uri-read: 
+:nofooter: 
+:icons: font
+:linkattrs: 
+:imagesdir: ../media/
+
+
+[role="lead"]
+이 장에서는 메인 랩 설정 방법을 설명합니다. 먼저 NetApp StorageGRID를 설정한 다음 Kubernetes 기반 Starburst Enterprise를 설정합니다. ILM은 오브젝트가 기록될 때 오브젝트를 배치하므로 StorageGRID를 먼저 구성하십시오. 첫 번째 테이블을 로드하기 전에 버킷, ILM 규칙 및 활성 정책이 존재해야 합니다. 사용 사례 섹션에서는 각 테스트의 추가 단계를 설명하고, 기술 요구 사항 장에서는 버전을 나열합니다.
+
+표시된 값은 주요 랩 환경 값(사용 사례 1~4)입니다. S3 및 STS 엔드포인트는  `+http://10.193.174.166:10444+`(일반 HTTP)이며, 리전은 us-east-1입니다. 실제 운영 환경에서는 자체 주소를 사용하고 HTTPS를 사용하십시오. 액세스 키, Starburst 라이선스 및 레지스트리 자격 증명은 표시되지 않습니다. 이러한 정보는 Kubernetes 시크릿에 보관하고 값 파일, 문서 및 티켓에 노출하지 마십시오.
+
+
+
+[[starburst-setup]]
+== Starburst 설정
+
+Starburst는 Kubernetes 클러스터에서 세 부분으로 실행됩니다. 컨트롤 플레인(starburst-control 릴리스)은 메타스토어를 보관하고 Iceberg 카탈로그가 카탈로그 서비스로 사용하는 Glue 호환 API를 제공합니다. Starburst Enterprise(starburst 릴리스)는 코디네이터 하나와 워커 두 개를 실행합니다. LakeOps는 Starburst Enterprise의 자체 네임스페이스인 lakeops에서 실행됩니다. 카탈로그는 Helm 값에 정의되며 helm upgrade로 적용됩니다.
+
+버전. 모든 사용 사례에 대해 Starburst Enterprise 2026.6.0 이상을 사용하십시오.
+
+. 필수 조건을 확인하십시오. 사용 중인 Starburst 릴리스에서 지원하는 Kubernetes 버전(참조 https://docs.starburst.io/latest/k8s/requirements.html#supported-kubernetes-versions["지원되는 Kubernetes 요구 사항"]; 메인 랩에서는 1.30.14 버전 실행), Helm 3.2.4 이상(랩에서는 4.3.1 버전 사용), 백엔드 데이터베이스용 외부 관리형 PostgreSQL(랩에서는 관리 호스트의 5432 포트에서 실행), Starburst 이미지용 Harbor 계정 및 Starburst 라이선스가 필요합니다. 코디네이터 및 워커 노드에 레이블을 지정하십시오(랩에서는 각각 coordinator 및 workers라는 노드 레이블 사용).
+. PostgreSQL 서버에서 컨트롤 플레인용 데이터베이스 메타스토어와 Starburst Enterprise 쿼리 인사이트용 데이터베이스 및 사용자를 생성합니다. Harbor 풀 시크릿, 라이선스 및 데이터베이스 자격 증명에 대한 Kubernetes 시크릿을 생성합니다.
+. Helm을 사용하여 컨트롤 플레인을 설치합니다: 릴리스 starburst-control, 차트 starburst-portal, 복제본 2개, metastore.enabled=true, 메타스토어 데이터베이스의 지속성. 서비스 starburst-control이 포트 8080에서 응답하는지 확인합니다. 카탈로그에 대한 Glue API 엔드포인트는  `+http://starburst-control.default.svc.cluster.local:8080/api/v1/glue+`이며, 카탈로그 ID는 starburst-metastore입니다.
+. Helm을 사용하여 Starburst Enterprise를 설치합니다. release starburst, image harbor.starburstdata.net/starburstdata/starburst-enterprise, 레이블이 지정된 노드에 코디네이터 1개와 워커 2개(코디네이터는 CPU 3개와 12 GiB를 요청함), query.maxConcurrentQueries=3, 내장된 액세스 제어 및 사용자 데이터베이스, PostgreSQL에 저장된 인사이트, Prometheus 메트릭 활성화. 이 랩은 일반 HTTP를 사용합니다. 이미지 태그를 고정하여 업그레이드가 의도적인 변경이 되도록 합니다.
+. 코디네이터와 두 워커가 모두 실행 중일 때까지 기다립니다. 포트 포워딩을 통해 /v1/info를 호출합니다. HTTP 200 응답이 반환되어야 하며, 클러스터에 워커가 2개로 표시되어야 합니다. 모든 helm 업그레이드 후에도 동일한 검사를 수행하십시오.
+. 데이터 메시 사용 사례를 위해 Iceberg 카탈로그 메시를 추가합니다: 컨트롤 플레인 엔드포인트의 Glue 메타스토어, 경로 스타일 액세스 및 us-east-1 리전을 사용하는 StorageGRID S3 엔드포인트, sbntapmesh 버킷으로 제한된 StorageGRID 사용자의 액세스 키.
+. 데이터 페더레이션 사용 사례를 위해 PostgreSQL 카탈로그 risk_pg를 추가합니다. 이 카탈로그는 읽기 전용 PostgreSQL 역할 starburst_ro와 연결되므로 데이터베이스 소유자가 Starburst가 읽을 수 있는 항목을 결정합니다. 실습 환경에는 내장된 tpcds, tpch 및 jmx 카탈로그도 포함되어 있습니다.
+. Starburst 웹 UI 또는 REST API를 통해 wholesale_lending_analyst 및 retail_analyst 역할을 생성하십시오. wholesale_lending_analyst에만 mesh 테이블에 대한 SELECT 및 SHOW 권한을 부여하고, retail_analyst에는 액세스 권한을 부여하지 마십시오. S3 권한은 카탈로그에 적용되지 않습니다. 읽기 전용 ID가 카탈로그의 테이블 항목을 삭제할 수 있으므로 Starburst 액세스 제어로 카탈로그 작업을 제한하십시오. 이 카탈로그 수준 제한은 멀티 엔진 테스트에서 구성되거나 테스트되지 않았습니다.
+. 멀티 엔진 사용 사례의 경우, Spark 이미지(Spark 3.5.9 및 Iceberg 1.11.0, Starburst와 동일한 Iceberg 버전)와 Flink 이미지(Flink 1.20.5 및 Iceberg와 Hadoop S3 jar 파일)를 빌드하고, 두 이미지를 모두 레지스트리에 푸시한 다음 각각의 네임스페이스에서 Pod로 실행합니다. Spark Operator 2.5.2는 spark-operator 네임스페이스에 설치되지만, 테스트에서는 Spark를 일반 Pod로 실행했습니다.
+. Starburst Enterprise 2026.6.0 이상 버전의 lakeops 네임스페이스에 LakeOps를 설치하십시오.
+
+
+이 설정의 한계점: 랩 환경은 일반 HTTP를 사용하고, LakeOps PostgreSQL에는 영구 볼륨이 없습니다. 프로덕션 환경에서는 HTTPS, 영구 스토리지 및 제어된 업그레이드 경로를 사용하십시오.
+
+
+
+[[storagegrid-setup]]
+== StorageGrid 설정
+
+그리드는 세 개의 사이트(dc1, dc2, dc3)로 구성되며, 하나의 테넌트 계정이 모든 버킷, 그룹 및 사용자를 관리합니다. S3와 STS는 하나의 엔드포인트를 사용합니다. 이 단계에서는 먼저 ILM 배치를 생성한 다음 버킷을 생성하고, 마지막으로 각 엔진에 필요한 최소한의 권한을 부여하는 그룹과 사용자를 생성합니다.
+
+. 그리드와 엔드포인트를 확인하십시오. STS AssumeRole을 위해서는 StorageGRID 12.0 이상이 필요합니다(실습 환경에서는 12.1.0을 실행합니다). 테넌트에 대해 S3가 활성화되어 있고 S3 엔드포인트가 응답하는지 확인한 다음, 테넌트 계정 ID를 기록해 두십시오. STS는 S3와 동일한 엔드포인트 및 포트(실습 환경: 10444)를 사용합니다. 실제 운영 환경에서는 로드 밸런서 엔드포인트 또는 게이트웨이 노드의 HA 그룹에서 HTTPS를 사용하십시오.
+. Grid Manager에서 이중 커밋을 사용하는 ILM 규칙 3개를 생성합니다. iceberg-metadata는 각 사이트에 전체 복사본 하나씩(복제본 3개)을 유지하고, iceberg-data는 1MB 이상의 데이터 파일을 3개 사이트에 걸쳐 이레이저 코딩 2&#43;1로 배치하며, iceberg-default는 작은 파일 및 기타 모든 파일에 대해 각 사이트에 전체 복사본 하나씩을 유지하는 포괄적인 규칙입니다.
+. 가장 구체적인 규칙을 먼저 만들고 포괄적인 규칙을 마지막에 추가하여 ILM 정책 iceberg-policy를 생성합니다. 시뮬레이션을 실행한 후 활성화합니다.
+. 테넌트 관리자에서 sbntapmesh(일관성 수준 strong-global), mx-iceberg(오브젝트 잠금 없음) 및 lakeops-iceberg 버킷을 생성합니다. 첫 로드 전에 sbntapmesh에 iceberg 정책 태그를 설정합니다. Strong-global의 경우 쓰기가 성공하려면 모든 사이트에 접근할 수 있어야 합니다.
+. 데이터가 로드되기 전에 오브젝트 잠금이 활성화된 risk-golden 버킷을 생성하고 기본 보존 기간(거버넌스, 1일)을 설정하며, 작업 복사본을 위해 오브젝트 잠금이 없는 risk-branch 버킷을 생성합니다. 기존 버킷에는 오브젝트 잠금을 추가할 수 없습니다. 프로덕션 환경에서는 일반적으로 더 긴 기간의 규정 준수 모드를 사용합니다.
+. 사전 점검을 실행합니다. 2MB 오브젝트를 /data/ 키에 넣고 그리드가 이를 허용하는지, 그리고 ILM 정책이 설계된 대로 오브젝트를 배치하는지 확인합니다.
+. 다중 엔진 사용 사례의 경우 mx-g-starburst, mx-g-spark, mx-g-flink 및 mx-g-reader 역할 그룹과 mx-g-caller 그룹을 생성합니다. 각 역할 그룹에는 mx-iceberg에 대한 최소한의 권한(Starburst 및 Spark는 읽기, 쓰기 및 삭제, Flink는 읽기 및 쓰기, 삭제 불가, reader는 읽기 전용)을 가진 S3 그룹 정책과 sts:AssumeRole을 사용하여 이를 수임할 수 있는 단일 사용자를 지정하는 S3 신뢰 정책이 있습니다. 역할은 그룹이며, urn:sgws:identity::<account id>:group/<group name> 형식으로 작성됩니다. 역할 그룹에 관리 권한과 구성원을 부여하지 마십시오. mx-g-caller는 S3 액세스 권한이 없습니다.
+. mx-starburst, mx-spark, mx-flink, mx-reader라는 네 명의 호출자 사용자를 생성하고, 각 사용자는 mx-g-caller 그룹에만 속하도록 하며, 각각 하나의 액세스 키를 부여합니다. 각 키를 Kubernetes 시크릿에 저장합니다. 각 키가 단독으로 사용될 경우 list, put, get, delete 요청이 거부되는지 확인합니다.
+. LakeOps의 경우, S3 정책이 lakeops-iceberg 버킷으로 제한된 그룹, 해당 그룹의 사용자 및 액세스 키를 생성하고, lakeops 네임스페이스의 Kubernetes 시크릿에 키를 저장합니다.
+. 엔진을 수정하기 전에 AWS CLI를 사용하여 STS를 검증하십시오. --endpoint-url, --role-arn 및 --role-session-name과 함께 aws sts assume-role을 실행하면 15분에서 12시간 동안 유효한 임시 키가 반환됩니다. 이 키를 사용하여 각 역할의 권한을 확인하고, 다른 엔진의 역할을 요청하는 호출자가 AccessDenied로 거부되는지 확인하십시오.
+. 감사 로그를 켜고 각 요청에 사용자, 가정된 역할 및 세션 이름이 명시되어 있는지 확인하십시오.
+
+
+다음 사항을 유념하십시오. AssumeRole은 StorageGRID의 유일한 STS API입니다. 그룹 멤버십 변경은 지연 후 적용되므로 몇 분 후에 다시 테스트하십시오. 신뢰 정책에서 제외된 사용자라도 10.5분 이상 동안 새 자격 증명을 계속 받을 수 있으므로, 키를 갱신하거나 비활성화하여 호출자를 차단하십시오. 감사 로그에는 성공적인 요청만 기록되고 거부된 요청은 기록되지 않습니다.

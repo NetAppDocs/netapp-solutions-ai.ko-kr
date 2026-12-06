@@ -1,0 +1,17 @@
+---
+sidebar: sidebar 
+permalink: data-analytics/starburst-ra-appendix-d-verification.html 
+keywords: verification, starburst, storagegrid 
+summary: 솔루션 검증 및 테스트 결과. 
+---
+= 부록 D. 솔루션 검증
+:hardbreaks:
+:allow-uri-read: 
+:nofooter: 
+:icons: font
+:linkattrs: 
+:imagesdir: ../media/
+
+
+[role="lead"]
+솔루션 검증 및 테스트 결과는 link:starburst-ra-appendix-a-use-cases.html["부록 A. 증빙 자료: 사용 사례 및 테스트 결과"]을(를) 참조하십시오.

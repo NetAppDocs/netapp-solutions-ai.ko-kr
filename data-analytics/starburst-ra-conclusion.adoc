@@ -1,0 +1,19 @@
+---
+sidebar: sidebar 
+permalink: data-analytics/starburst-ra-conclusion.html 
+keywords: conclusion, starburst, storagegrid 
+summary: NetApp StorageGRID 기반 Starburst 모범 사례 가이드라인 결론. 
+---
+= 결론
+:hardbreaks:
+:allow-uri-read: 
+:nofooter: 
+:icons: font
+:linkattrs: 
+:imagesdir: ../media/
+
+
+[role="lead"]
+StorageGRID는 Starburst 레이크하우스에 고객이 요구하는 사항에 매핑되는 세 가지 기능을 제공합니다. ILM은 팀이 배치를 관리하지 않고도 용량 비용을 절감하고 데이터를 보호합니다. Object Lock은 골든 카피를 삭제 및 덮어쓰기로부터 안전하게 보호합니다. 글로벌 네임스페이스를 사용하면 모든 사이트와 모든 엔진이 하나의 엔드포인트를 통해 하나의 테이블을 사용할 수 있으며, 조정이 필요한 복사본이 없습니다.
+
+첫 번째 로드 전에 가장 중요한 결정 사항들이 이루어집니다. 여기에는 ILM 정책, 오브젝트 잠금 및 모드, 일관성 수준, 그리고 각 엔진의 식별 정보가 포함됩니다. 설계 결정에는 설정, 사용 시점, 이유, 그리고 각 설정에 따른 장단점이 명시됩니다. 결과별 설계 지침은 위험, 가동 시간, 규모, 성능 및 구현 속도별로 단계를 그룹화하며, 사이징 및 스케일링 지침은 사이징 입력값과 측정된 시작점을 제공합니다. 부록 A에는 이러한 지침의 근거가 되는 실험 결과가 수록되어 있습니다.
